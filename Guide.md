@@ -1,9 +1,10 @@
 # Ruby Security Reviewer's Guide
 
-Written and maintained by Meder Kydyraliev <meder.k@gmail.com>
-Copyright 2012 Google Inc, rights reserved
-Released under terms and conditions of the CC-3.0-BY license
-Please not that at the moment the guide only covers Ruby, not Rails. For Rails security in general see Ruby On Rails Security Guide.
+- Written and maintained by Meder Kydyraliev <meder.k@gmail.com>
+- Copyright 2012 Google Inc, rights reserved
+- Released under terms and conditions of the CC-3.0-BY license
+
+*Please not that at the moment the guide only covers Ruby, not Rails. For Rails security in general see Ruby On Rails Security Guide.*
 
 ## Who should read this guide?
 
