@@ -829,16 +829,18 @@ as you can tell, any delimiter character can be used after %x.
 
 - IO.popen() whose first argument can either be a String or an Array of Strings:
 If the argument is a String then it contains the full command including arguments and any unescaped user controlled values in that string results in shell injection:
-```ruby
-IO.popen("ls -al /tmp; mkdir /tmp/PWNED") do |io|
-  puts io.read
-end
-```
-If the argument is an Array then the shell is bypassed and the array the the argv of the subprocess:
-IO.popen(['ls', '-al', '/tmp && mkdir /tmp/PWNED']) do |io|
-  puts io.read
-end
-Obviously, the Array variant should be the one used since it removes the need to perform shell escaping.
+    ```ruby
+    IO.popen("ls -al /tmp; mkdir /tmp/PWNED") do |io|
+      puts io.read
+    end
+    ```
+    If the argument is an Array then the shell is bypassed and the array the the argv of the subprocess:
+    ```ruby
+    IO.popen(['ls', '-al', '/tmp && mkdir /tmp/PWNED']) do |io|
+      puts io.read
+    end
+    ```
+    Obviously, the Array variant should be the one used since it removes the need to perform shell escaping.
 
 - All methods defined in the Open3 module (e.g. popen3, pipeline, capture3, etc).
 
@@ -847,7 +849,9 @@ Obviously, the Array variant should be the one used since it removes the need to
     - If one String is given, then the argument is shell expanded before execution. Controlling any part of that argument results in shell injection.
     - If the first argument is a 2-element Array, then the 1st element is the program to execute and the 2nd element is the argv[0], which shows up in the process listing:
    
+        ```ruby
         Kernel.exec(['sleep', 'kumys'], '10')
+        ```
 
     will execute sleep and pass 10 as a command line argument with the process showing up as 'kumys' in the process listing. No shell processing is done on the arguments. Interestingly JRuby's behaviour is incorrect and isn't compliant with the documentation and the above code will result in:
 
@@ -875,14 +879,18 @@ Obviously, the Array variant should be the one used since it removes the need to
 
     will execute date command and print its output. If any part of the open() argument is controlled by an attacker and is not escaped it results in shell injection, e.g.:
 
+    ```ruby
     open ("|ls -al; mkdir /tmp/PWNED")
+    ```
 
     Additionally if the open() call was intended to open a file and not execute commands and the start of the string is user-controlled, it should be possible to get it to execute commands by supplying | as the first character.
 
-Keep in mind that every object in Ruby includes the Kernel module, which means that in the code you will see calls to Kernel's methods without the module qualifier, e.g.:
-open("|date")
-system("ls -al")
-As demonstrated above, if possible, it's strongly recommended to use an array or multiple strings to ensure no shell processing occurs. If, however, it's not possible then Shellwords.escape() should be used on user-controlled values.
+    Keep in mind that every object in Ruby includes the Kernel module, which means that in the code you will see calls to Kernel's methods without the module qualifier, e.g.:
+    ```ruby
+    open("|date")
+    system("ls -al")
+    ```
+    As demonstrated above, if possible, it's strongly recommended to use an array or multiple strings to ensure no shell processing occurs. If, however, it's not possible then Shellwords.escape() should be used on user-controlled values.
 
 Auditing all calls to invoke external commands should always be carried out during security reviews.
 
