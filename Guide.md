@@ -801,6 +801,7 @@ the second line (innocent) matches the regular expression and File happily stops
 
 To achieve the desired effect in the above code anchors need to be changed to \A and \z respectively:
 
+```ruby
 input = get_http_paramter('locale')
 
 if (input =~ /\A[\w]+\z/) # only allow word characters
@@ -810,11 +811,13 @@ else
   # invalid input
   return INVALID
 end
-Good ol' shell injection
+```
+
+## Good ol' shell injection
 
 Ruby provides a variety of methods for developers to execute shell commands:
 
-Backticks (e.g. `ping www.google.com`), just like a lot of other languages. If any part of the string is attacker-controlled, it results in shell injection.
+- Backticks (e.g. `ping www.google.com`), just like a lot of other languages. If any part of the string is attacker-controlled, it results in shell injection.
 An interesting variant of the above, which achieves the same effect is %x. All of the examples below do the same thing:
 %x( ping www.google.com )
 %x[ ping www.google.com ]
@@ -823,37 +826,59 @@ An interesting variant of the above, which achieves the same effect is %x. All o
 %x/ ping www.google.com /
 %x| ping www.google.com | 
 as you can tell, any delimiter character can be used after %x.
-IO.popen() whose first argument can either be a String or an Array of Strings:
+
+- IO.popen() whose first argument can either be a String or an Array of Strings:
 If the argument is a String then it contains the full command including arguments and any unescaped user controlled values in that string results in shell injection:
+```ruby
 IO.popen("ls -al /tmp; mkdir /tmp/PWNED") do |io|
   puts io.read
 end
+```
 If the argument is an Array then the shell is bypassed and the array the the argv of the subprocess:
 IO.popen(['ls', '-al', '/tmp && mkdir /tmp/PWNED']) do |io|
   puts io.read
 end
 Obviously, the Array variant should be the one used since it removes the need to perform shell escaping.
-All methods defined in the Open3 module (e.g. popen3, pipeline, capture3, etc).
-Kernel.exec() replaces the current process by running the specified command. The method has somewhat complex rules:
-If one String is given, then the argument is shell expanded before execution. Controlling any part of that argument results in shell injection.
-If the first argument is a 2-element Array, then the 1st element is the program to execute and the 2nd element is the argv[0], which shows up in the process listing:
-Kernel.exec(['sleep', 'kumys'], '10')
-will execute sleep and pass 10 as a command line argument with the process showing up as 'kumys' in the process listing. No shell processing is done on the arguments. Interestingly JRuby's behaviour is incorrect and isn't compliant with the documentation and the above code will result in:
-Errno::ENOENT: No such file or directory - kumys
-Swapping the elements around results in execution, however, unexpectedly arguments are passed through shell in JRuby:
-Kernel.exec(['a', 'sleep;` mkdir /tmp/PWNED`'])
-whereas in MRI the following error is returned (after swapping arguments):
-Kernel.exec(['sleep;` mkdir /tmp/PWNED`', 'a'])
-Errno::ENOENT: No such file or directory - sleep;` mkdir /tmp/PWNED`
-If two or more String arguments are passed then the first is used as the command name and the rest are passed as parameters without shell processing.
-Kernel.system() behaves the same way as Kernel.exec(): if a single String is passed and part of it is user controlled it results in shell injection.
-Kernel.open(), surprisingly, supports command execution if the path starts with |, e.g.:
-open("|date") do |cmd|
-  print cmd.gets
-end
-will execute date command and print its output. If any part of the open() argument is controlled by an attacker and is not escaped it results in shell injection, e.g.:
-open ("|ls -al; mkdir /tmp/PWNED")
-Additionally if the open() call was intended to open a file and not execute commands and the start of the string is user-controlled, it should be possible to get it to execute commands by supplying | as the first character.
+
+- All methods defined in the Open3 module (e.g. popen3, pipeline, capture3, etc).
+
+- Kernel.exec() replaces the current process by running the specified command. The method has somewhat complex rules:
+
+    - If one String is given, then the argument is shell expanded before execution. Controlling any part of that argument results in shell injection.
+    - If the first argument is a 2-element Array, then the 1st element is the program to execute and the 2nd element is the argv[0], which shows up in the process listing:
+   
+        Kernel.exec(['sleep', 'kumys'], '10')
+
+    will execute sleep and pass 10 as a command line argument with the process showing up as 'kumys' in the process listing. No shell processing is done on the arguments. Interestingly JRuby's behaviour is incorrect and isn't compliant with the documentation and the above code will result in:
+
+        Errno::ENOENT: No such file or directory - kumys
+
+    Swapping the elements around results in execution, however, unexpectedly arguments are passed through shell in JRuby:
+
+        Kernel.exec(['a', 'sleep;` mkdir /tmp/PWNED`'])
+
+    whereas in MRI the following error is returned (after swapping arguments):
+        
+        Kernel.exec(['sleep;` mkdir /tmp/PWNED`', 'a'])
+        Errno::ENOENT: No such file or directory - sleep;` mkdir /tmp/PWNED`
+
+    If two or more String arguments are passed then the first is used as the command name and the rest are passed as parameters without shell processing.
+
+- Kernel.system() behaves the same way as Kernel.exec(): if a single String is passed and part of it is user controlled it results in shell injection.
+
+- Kernel.open(), surprisingly, supports command execution if the path starts with |, e.g.:
+    ```ruby
+    open("|date") do |cmd|
+      print cmd.gets
+    end
+    ```
+
+    will execute date command and print its output. If any part of the open() argument is controlled by an attacker and is not escaped it results in shell injection, e.g.:
+
+    open ("|ls -al; mkdir /tmp/PWNED")
+
+    Additionally if the open() call was intended to open a file and not execute commands and the start of the string is user-controlled, it should be possible to get it to execute commands by supplying | as the first character.
+
 Keep in mind that every object in Ruby includes the Kernel module, which means that in the code you will see calls to Kernel's methods without the module qualifier, e.g.:
 open("|date")
 system("ls -al")
@@ -861,7 +886,7 @@ As demonstrated above, if possible, it's strongly recommended to use an array or
 
 Auditing all calls to invoke external commands should always be carried out during security reviews.
 
-Serialization/Marshaling
+### Serialization/Marshaling
 
 Ruby allows you to marshal objects to a byte stream and back using Marshal.dump() and Marshal.load() respectively. Only data (no code) is marshaled. Besides DoS bugs (e.g. array allocations based on user-supplied values), the author isn't aware of any serious vulnerabilities associated with unmarshaling untrusted data (what that really means is that this area needs more research), of course with the exception of application-specific vulnerabilities (e.g. trusting deserialized values in privileged operations).
 
